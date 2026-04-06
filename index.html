@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kartu Ucapan Untuk Farah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Pengaturan Font & Tampilan Dasar */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #FEF08A; /* Kuning ceria */
+            background-image: radial-gradient(#FDE047 2px, transparent 2px);
+            background-size: 30px 30px;
+            overscroll-behavior-y: contain; /* Mencegah pull-to-refresh di mobile */
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        h1, h2, .font-fredoka {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        /* Animasi Kustom */
+        @keyframes bounce-soft {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(5%); }
+        }
+        .animate-bounce-soft {
+            animation: bounce-soft 3s ease-in-out infinite;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: pop-in 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes pulse-color {
+            0% { color: #EC4899; } /* Pink */
+            33% { color: #3B82F6; } /* Blue */
+            66% { color: #10B981; } /* Green */
+            100% { color: #EC4899; }
+        }
+        .text-rainbow {
+            animation: pulse-color 3s linear infinite;
+        }
+
+        /* Canvas Style */
+        #game-canvas {
+            touch-action: none; /* Penting agar tidak scroll saat menggambar */
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Kartu Ucapan */
+        .card-container {
+            background: linear-gradient(135deg, #ffffff 0%, #FFF5F5 100%);
+            border-radius: 30px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border: 8px solid #FBCFE8;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Balon Dekorasi */
+        .balloon {
+            position: absolute;
+            font-size: 3rem;
+            animation: float-up 6s ease-in infinite;
+            bottom: -50px;
+            opacity: 0.8;
+        }
+        @keyframes float-up {
+            0% { transform: translateY(0) rotate(-10deg); }
+            50% { transform: translateY(-150px) rotate(10deg); }
+            100% { transform: translateY(-300px) rotate(-10deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 h-screen w-screen overflow-hidden transition-all duration-500">
+
+    <!-- SCREEN 1: Layar Awal -->
+    <div id="screen-welcome" class="screen flex flex-col min-h-[100vh] items-center justify-center p-6 text-center animate-pop-in">
+        <div class="text-6xl mb-4 animate-bounce-soft">🧸✨🎉</div>
+        <h1 class="text-4xl md:text-5xl text-pink-500 mb-6 drop-shadow-md leading-tight">
+            Misi Rahasia<br>Membuka Kartu!
+        </h1>
+        <p class="text-lg md:text-xl text-gray-700 max-w-md mx-auto mb-8 bg-white/80 p-4 rounded-2xl shadow-sm border border-yellow-200">
+            Halo FARAH! Ada pesan spesial untukmu. Tapi sebelum membukanya, ayo bantu selesaikan tantangan ini dulu ya! Usap garis putus-putusnya!
+        </p>
+        <button onclick="startGame()" class="font-fredoka text-2xl bg-gradient-to-r from-pink-400 to-rose-400 text-white py-4 px-10 rounded-full shadow-lg transform transition active:scale-95 hover:scale-105 border-b-4 border-pink-600">
+            MULAI MAIN! 🚀
+        </button>
+    </div>
+
+    <!-- SCREEN 2: Layar Game (Canvas) -->
+    <div id="screen-game" class="screen hidden w-full h-full min-h-[100vh] p-4 flex-col items-center justify-between relative">
+        
+        <!-- Header (Bintang & Judul) -->
+        <div class="flex-none pt-4">
+            <div class="flex justify-center space-x-3 mb-2" id="progress-stars">
+                <div class="text-3xl text-gray-300 transition-all duration-300" id="star-0">⭐</div>
+                <div class="text-3xl text-gray-300 transition-all duration-300" id="star-1">⭐</div>
+                <div class="text-3xl text-gray-300 transition-all duration-300" id="star-2">⭐</div>
+            </div>
+            <h2 class="text-2xl md:text-3xl text-blue-500 text-center drop-shadow-sm" id="game-instruction">
+                Ikuti Garisnya!
+            </h2>
+        </div>
+
+        <!-- Area Canvas Flexibel -->
+        <div class="flex-1 min-h-0 w-full flex items-center justify-center py-4">
+            <div class="relative w-full max-w-[300px] max-h-[300px] aspect-square mx-auto bg-white rounded-3xl overflow-hidden border-4 border-blue-200">
+                <canvas id="game-canvas" class="w-full h-full absolute top-0 left-0"></canvas>
+            </div>
+        </div>
+        
+        <!-- Footer (Instruksi & Tombol) -->
+        <div class="flex-none pb-6 flex flex-col items-center justify-center">
+            <p id="instruction-text" class="text-center text-sm font-bold bg-white/60 px-4 py-2 rounded-full transition-colors duration-300 mb-3 shadow-sm">
+                Gunakan jarimu untuk menebalkan garis ✨
+            </p>
+
+            <button id="btn-done-drawing" type="button" onclick="verifyDrawing()" class="font-fredoka text-xl bg-blue-500 text-white py-3 px-10 rounded-full shadow-lg transform transition active:scale-95 hover:bg-blue-600 border-b-4 border-blue-700">
+                Selesai ✔️
+            </button>
+        </div>
+    </div>
+
+    <!-- POP-UP MODAL BERHASIL -->
+    <div id="success-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300">
+        <div id="success-modal-content" class="bg-white p-8 rounded-3xl shadow-2xl text-center transform scale-90 transition-transform duration-300 w-10/12 max-w-sm border-4 border-yellow-300">
+            <div class="text-6xl mb-4 animate-bounce-soft">🌟</div>
+            <h2 class="text-4xl font-fredoka text-green-500 mb-6 drop-shadow-sm">Hebat!</h2>
+            <p class="text-gray-600 font-bold mb-6">Garisnya sudah bagus!</p>
+            
+            <button id="btn-next-popup" type="button" onclick="nextLevel()" class="font-fredoka text-xl text-white py-4 px-8 rounded-full shadow-lg transform transition active:scale-95 bg-green-500 hover:bg-green-600 border-b-4 border-green-700 w-full">
+                Selanjutnya ➡️
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: Kartu Ucapan Utama -->
+    <div id="screen-card" class="screen hidden fixed inset-0 z-50 p-4 flex-col items-center justify-center bg-black/20 backdrop-blur-sm">
+        <!-- Canvas Confetti menutupi seluruh layar di atas popup -->
+        <canvas id="confetti-canvas" class="absolute inset-0 pointer-events-none z-50"></canvas>
+        
+        <!-- Kotak Popup Kartu (Bisa di-scroll ke bawah di dalam kotak jika teks panjang) -->
+        <div class="card-container animate-pop-in p-6 md:p-8 max-w-lg w-full text-center relative z-20 max-h-[85vh] shadow-2xl" style="overflow-y: auto; overflow-x: hidden;">
+            <!-- Balon Animasi Background -->
+            <div class="balloon" style="left: 10%; animation-delay: 0s;">🎈</div>
+            <div class="balloon" style="left: 80%; animation-delay: 1.5s;">🎈</div>
+            <div class="balloon" style="left: 40%; animation-delay: 3s;">🎈</div>
+
+            <h1 class="text-4xl md:text-5xl font-fredoka text-rainbow mb-6">
+                Yeayy Berhasil! 🎉
+            </h1>
+            
+            <div class="bg-yellow-100/90 rounded-3xl p-6 md:p-8 shadow-inner border-2 border-yellow-300 mb-6 text-left">
+                <h3 class="font-fredoka text-2xl text-pink-500 mb-1">Buat Farah,</h3>
+                <h4 class="font-bold text-gray-500 mb-5 text-sm uppercase tracking-wider">Dari Teteh Nisa</h4>
+                
+                <div class="text-lg md:text-xl leading-relaxed text-gray-700 space-y-4">
+                    <p>Selamat hari Raya Iedul Fitri Farah, Buni dan Pape 🎁🎉🎊</p>
+                    
+                    <p>Minta maaf yaa hadiahnya terlambat dan bukan Teteh Nisa sendiri yang ngasih, karena harus balik ke Surabaya.</p>
+                    
+                    <p>Sehat selalu Farah, nanti kita main bareng lagi yaa <em>*plis jgn lupain aku hahaha</em> 😆</p>
+                    
+                    <p>Salam buat Buni, jadi anak yang baik buat buni ya Farah, semoga Farah selalu jadi kebanggaan buni 💖</p>
+                </div>
+
+                <p class="text-right mt-8 font-fredoka text-xl text-blue-500">
+                    - Annisa Salsabilla
+                </p>
+            </div>
+            
+            <div class="flex justify-center space-x-4 text-4xl mb-4">
+                <span class="animate-bounce-soft" style="animation-delay: 0.1s">✨</span>
+                <span class="animate-bounce-soft" style="animation-delay: 0.2s">🎁</span>
+                <span class="animate-bounce-soft" style="animation-delay: 0.3s">🧸</span>
+            </div>
+
+            <button onclick="location.reload()" class="mt-4 font-fredoka text-lg bg-blue-400 text-white py-3 px-8 rounded-full shadow hover:bg-blue-500 active:scale-95 transition">
+                Main Lagi!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- NAVIGASI LAYAR ---
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => {
+                s.classList.add('hidden');
+                s.classList.remove('flex');
+            });
+            const activeScreen = document.getElementById(screenId);
+            activeScreen.classList.remove('hidden');
+            activeScreen.classList.add('flex');
+
+            // Kunci layar utama secara permanen agar tidak bisa di-scroll ke mana-mana. 
+            document.body.classList.add('overflow-hidden', 'h-screen');
+            document.body.classList.remove('overflow-x-hidden', 'overflow-y-auto', 'min-h-screen');
+        }
+
+        function startGame() {
+            showScreen('screen-game');
+            initGame();
+        }
+
+        // --- LOGIKA GAME (CANVAS) ---
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // KUMPULAN BANK SOAL (Ditambahkan huruf F, R, H untuk FARAH)
+        const allLevelsPool = [
+            { char: 'F', points: [{x: -0.15, y: -0.3}, {x: 0.15, y: -0.3}, {x: -0.15, y: 0}, {x: 0.1, y: 0}, {x: -0.15, y: 0.3}], color: '#EF4444' }, // Merah
+            { char: 'A', points: [{x: 0, y: -0.3}, {x: -0.15, y: 0}, {x: -0.25, y: 0.3}, {x: 0.15, y: 0}, {x: 0.25, y: 0.3}], color: '#3B82F6' }, // Biru
+            { char: 'R', points: [{x: -0.15, y: -0.3}, {x: 0.1, y: -0.3}, {x: 0.1, y: 0}, {x: -0.15, y: 0}, {x: -0.15, y: 0.3}, {x: 0.15, y: 0.3}], color: '#10B981' }, // Hijau
+            { char: 'H', points: [{x: -0.15, y: -0.3}, {x: -0.15, y: 0.3}, {x: -0.15, y: 0}, {x: 0.15, y: 0}, {x: 0.15, y: -0.3}, {x: 0.15, y: 0.3}], color: '#F59E0B' }, // Orange
+            { char: '1', points: [{x: 0, y: -0.3}, {x: 0, y: -0.15}, {x: 0, y: 0}, {x: 0, y: 0.15}, {x: 0, y: 0.3}], color: '#EC4899' }, // Pink
+            { char: 'B', points: [{x: -0.1, y: -0.3}, {x: -0.1, y: 0}, {x: -0.1, y: 0.3}, {x: 0.15, y: -0.15}, {x: 0.15, y: 0.15}], color: '#8B5CF6' }, // Ungu
+            { char: 'C', points: [{x: 0.15, y: -0.25}, {x: -0.15, y: -0.25}, {x: -0.15, y: 0.25}, {x: 0.15, y: 0.25}], color: '#14B8A6' }, // Teal
+            { char: 'O', points: [{x: 0, y: -0.25}, {x: -0.2, y: 0}, {x: 0, y: 0.25}, {x: 0.2, y: 0}], color: '#F43F5E' }, // Rose
+            { char: 'V', points: [{x: -0.25, y: -0.3}, {x: -0.1, y: 0}, {x: 0, y: 0.3}, {x: 0.1, y: 0}, {x: 0.25, y: -0.3}], color: '#0EA5E9' }, // Light Blue
+            { char: '7', points: [{x: -0.2, y: -0.3}, {x: 0.2, y: -0.3}, {x: 0.1, y: 0}, {x: 0, y: 0.3}], color: '#D946EF' }  // Fuchsia
+        ];
+
+        let activeLevels = []; // Level yang terpilih untuk sesi ini
+        let currentLevel = 0;
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let checkpoints = [];
+        let hitCount = 0;
+        let userPaths = []; // Menyimpan garis yang digambar pengguna
+        let isTransitioning = false; // Mencegah interaksi tambahan saat memuat level baru
+        let isNextLevelTriggered = false; // Mencegah double-click tombol
+        let confettiAnimationId; // Menyimpan ID animasi agar tidak dobel
+
+        function resizeCanvas() {
+            // Menyesuaikan ukuran resolusi internal canvas dengan ukuran flex parent
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            if(currentLevel < activeLevels.length) drawFrame();
+        }
+
+        // PERBAIKAN: Fungsi pengacak (Fisher-Yates) yang 100% akurat me-random susunan
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function initGame() {
+            // Mengacak urutan bank soal dengan fungsi baru dan mengambil 3 bentuk pertama
+            const shuffledPool = shuffleArray([...allLevelsPool]);
+            activeLevels = shuffledPool.slice(0, 3);
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            setupEvents();
+            loadLevel(0);
+        }
+
+        function loadLevel(index) {
+            isTransitioning = false;
+            isNextLevelTriggered = false; // Reset trigger klik
+            currentLevel = index;
+            hitCount = 0;
+            userPaths = []; // Reset garis pengguna
+            
+            const instruction = document.getElementById('instruction-text');
+
+            // Sembunyikan pop-up jika masih ada
+            hideModal();
+            
+            // Kembalikan instruksi ke teks awal
+            instruction.classList.remove('text-rose-500');
+            instruction.classList.add('text-gray-500');
+            instruction.innerHTML = 'Gunakan jarimu untuk menebalkan garis ✨';
+            
+            // Update Bintang Progress
+            for(let i=0; i<3; i++) {
+                const star = document.getElementById(`star-${i}`);
+                if(i < currentLevel) star.textContent = '🌟'; // Bintang menyala
+                else if(i === currentLevel) star.textContent = '⭐'; // Bintang menyala sedang dimainkan
+                else star.textContent = '⭐';
+                
+                if(i < currentLevel) star.classList.add('text-yellow-400');
+                else star.classList.remove('text-yellow-400');
+            }
+
+            // Hitung koordinat piksel aktual untuk checkpoint berdasarkan rasio ukuran layar
+            const lvlData = activeLevels[currentLevel];
+            const w = canvas.width;
+            const h = canvas.height;
+            
+            checkpoints = lvlData.points.map(p => ({
+                x: w/2 + (p.x * w),
+                y: h/2 + (p.y * h),
+                hit: false
+            }));
+
+            drawFrame();
+        }
+
+        function drawFrame() {
+            if (currentLevel >= activeLevels.length) return; 
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const w = canvas.width;
+            const h = canvas.height;
+            const lvlData = activeLevels[currentLevel];
+
+            // 1. Gambar Huruf Latar Belakang (Putus-putus tebal)
+            ctx.font = `900 ${w * 0.8}px 'Fredoka One'`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#E5E7EB"; // Abu-abu terang
+            ctx.fillText(lvlData.char, w/2, h/2 + (h*0.05)); // Sedikit penyesuaian vertikal
+
+            // 2. Gambar Garis Pengguna
+            if (userPaths.length > 0) {
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = w * 0.12; // Garis tebal yang ramah anak
+                ctx.strokeStyle = lvlData.color;
+
+                for (let path of userPaths) {
+                    if (path.length < 2) continue;
+                    ctx.beginPath();
+                    ctx.moveTo(path[0].x, path[0].y);
+                    for (let i = 1; i < path.length; i++) {
+                        ctx.lineTo(path[i].x, path[i].y);
+                    }
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // --- HANDLING INPUT SENSOR (Mouse / Touch) ---
+        function getPos(evt) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function startInteraction(e) {
+            e.preventDefault(); 
+            if (isTransitioning) return; 
+
+            isDrawing = true;
+            const pos = getPos(e);
+            userPaths.push([{x: pos.x, y: pos.y}]); 
+            checkCollision(pos.x, pos.y);
+            drawFrame();
+        }
+
+        function moveInteraction(e) {
+            e.preventDefault();
+            if (!isDrawing || isTransitioning) return; 
+            const pos = getPos(e);
+            
+            userPaths[userPaths.length - 1].push({x: pos.x, y: pos.y});
+            checkCollision(pos.x, pos.y);
+            drawFrame();
+        }
+
+        function endInteraction(e) {
+            e.preventDefault();
+            isDrawing = false;
+        }
+
+        function setupEvents() {
+            canvas.addEventListener('touchstart', startInteraction, {passive: false});
+            canvas.addEventListener('touchmove', moveInteraction, {passive: false});
+            canvas.addEventListener('touchend', endInteraction, {passive: false});
+            canvas.addEventListener('mousedown', startInteraction);
+            canvas.addEventListener('mousemove', moveInteraction);
+            canvas.addEventListener('mouseup', endInteraction);
+            canvas.addEventListener('mouseleave', endInteraction);
+        }
+
+        function checkCollision(x, y) {
+            const hitRadius = canvas.width * 0.25; 
+            
+            checkpoints.forEach(cp => {
+                if (!cp.hit) {
+                    const dist = Math.hypot(cp.x - x, cp.y - y);
+                    if (dist < hitRadius) {
+                        cp.hit = true;
+                        hitCount++;
+                    }
+                }
+            });
+        }
+
+        // Fungsi baru untuk verifikasi saat tombol Selesai ditekan
+        function verifyDrawing() {
+            if (isTransitioning) return;
+
+            const requiredHits = Math.floor(checkpoints.length * 0.4);
+
+            if (hitCount >= requiredHits && userPaths.length > 0) {
+                isTransitioning = true;
+                
+                // Set bintang menyala di latar belakang
+                document.getElementById(`star-${currentLevel}`).textContent = '🌟';
+                document.getElementById(`star-${currentLevel}`).classList.add('text-yellow-400');
+                
+                // Konfigurasi tombol Pop-up
+                const btnPopup = document.getElementById('btn-next-popup');
+                if (currentLevel >= activeLevels.length - 1) {
+                    btnPopup.innerHTML = 'Buka Kartu! 🎁';
+                    btnPopup.className = 'font-fredoka text-xl text-white py-4 px-8 rounded-full shadow-lg transform transition active:scale-95 bg-pink-500 hover:bg-pink-600 border-b-4 border-pink-700 w-full';
+                } else {
+                    btnPopup.innerHTML = 'Selanjutnya ➡️';
+                    btnPopup.className = 'font-fredoka text-xl text-white py-4 px-8 rounded-full shadow-lg transform transition active:scale-95 bg-green-500 hover:bg-green-600 border-b-4 border-green-700 w-full';
+                }
+
+                showModal();
+
+            } else {
+                // Jika garis masih bolong
+                const instruction = document.getElementById('instruction-text');
+                instruction.innerHTML = 'Garisnya belum penuh nih, yuk tebalkan lagi! 🖌️';
+                instruction.classList.remove('text-gray-500');
+                instruction.classList.add('text-rose-500');
+            }
+        }
+
+        // --- SISTEM POP-UP MODAL ---
+        function showModal() {
+            const modal = document.getElementById('success-modal');
+            const content = document.getElementById('success-modal-content');
+            
+            modal.classList.remove('hidden');
+            // Sedikit delay agar animasi CSS berjalan
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-90');
+                content.classList.add('scale-100');
+            });
+        }
+
+        function hideModal() {
+            const modal = document.getElementById('success-modal');
+            const content = document.getElementById('success-modal-content');
+            
+            modal.classList.add('opacity-0');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-90');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300); // Sesuai durasi transisi
+        }
+
+        // Fungsi ganti level sekarang tahan terhadap double click (klik berkali-kali)
+        function nextLevel() {
+            if (isNextLevelTriggered) return; // Hentikan jika sudah ditekan
+            isNextLevelTriggered = true;
+            
+            hideModal();
+            
+            setTimeout(() => {
+                currentLevel++;
+                if (currentLevel < activeLevels.length) {
+                    loadLevel(currentLevel);
+                } else {
+                    showScreen('screen-card');
+                    setTimeout(() => {
+                        startConfetti();
+                    }, 100);
+                }
+            }, 300); // Tunggu modal benar-benar tertutup sebelum ganti level
+        }
+
+        // --- SISTEM CONFETTI ---
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+
+        function startConfetti() {
+            if (confettiAnimationId) cancelAnimationFrame(confettiAnimationId);
+
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            confettiParticles = [];
+            const colors = ['#fce18a', '#ff726d', '#b48def', '#f4306d', '#42A5F5', '#66BB6A'];
+
+            for (let i = 0; i < 150; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 10 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: Math.random() * 3 + 2,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 0.2 - 0.1
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            confettiAnimationId = requestAnimationFrame(animateConfetti);
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            
+            confettiParticles.forEach((p, index) => {
+                p.y += p.speed;
+                p.angle += p.spin;
+
+                cCtx.save();
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate(p.angle);
+                cCtx.fillStyle = p.color;
+                cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                cCtx.restore();
+
+                if (p.y > confettiCanvas.height) {
+                    confettiParticles[index].y = -10;
+                    confettiParticles[index].x = Math.random() * confettiCanvas.width;
+                }
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (document.getElementById('screen-card').classList.contains('flex')) {
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+            }
+        });
+
+    </script>
+</body>
+</html>
